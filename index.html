@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>访问量计数器</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at 50% 30%, #1e2746 0%, #0b0f1f 100%);
+      color: #fff;
+      text-align: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .label {
+      font-size: clamp(0.9rem, 3vw, 1.4rem);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: #8ea2c6;
+      margin-bottom: 0.6em;
+    }
+    .count {
+      font-size: clamp(4rem, 22vw, 16rem);
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 0%, #9ec5ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 60px rgba(120, 170, 255, 0.35);
+      transition: transform 0.25s ease;
+    }
+    .count.pop { transform: scale(1.08); }
+    .sub {
+      margin-top: 1.4em;
+      font-size: clamp(0.8rem, 2.4vw, 1rem);
+      color: #5d6a8a;
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+  <div class="label">页面访问量</div>
+  <div class="count" id="count">…</div>
+  <div class="sub" id="sub">正在统计…</div>
+
+  <script>
+    // 全局共享计数：使用免费的 counterapi.dev 服务，无需自建后端。
+    // 每次打开页面调用 /up 接口，访问量 +1 并返回最新总数。
+    const NAMESPACE = "ald-ai-lab-visit-counter";
+    const KEY = "homepage";
+    const API = `https://api.counterapi.dev/v1/${NAMESPACE}/${KEY}/up`;
+
+    const countEl = document.getElementById("count");
+    const subEl = document.getElementById("sub");
+
+    function render(n) {
+      countEl.textContent = Number(n).toLocaleString("en-US");
+      countEl.classList.add("pop");
+      setTimeout(() => countEl.classList.remove("pop"), 250);
+      subEl.textContent = "感谢你的第 " + Number(n).toLocaleString("en-US") + " 次到访";
+    }
+
+    fetch(API)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && typeof data.count === "number") {
+          render(data.count);
+        } else {
+          throw new Error("bad response");
+        }
+      })
+      .catch(() => {
+        // 接口不可用时的兜底：用本地存储退化为本机计数，保证页面仍可显示数字。
+        let n = Number(localStorage.getItem("visit_fallback") || "0") + 1;
+        localStorage.setItem("visit_fallback", String(n));
+        render(n);
+        subEl.textContent = "（离线兜底计数，仅统计本机）";
+      });
+  </script>
+</body>
+</html>
